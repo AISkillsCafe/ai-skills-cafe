@@ -18,6 +18,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import inside  # noqa: E402
 import pages  # noqa: E402
 import tools_updater  # noqa: E402
 import updater  # noqa: E402
@@ -232,6 +233,8 @@ def main():
     dropped = keep_open_only(library, tools)
     if dropped:
         log("Left %d skills off the menu: no clear open licence." % len(dropped))
+    inside.add_facts(library["skills"], old_lib.get("skills", []),
+                     {sid: (d or {}).get("body", "") for sid, d in details.items()}, log)
 
     # Honour removal requests: scripts/removed.json lists skill ids, repos ("owner/name")
     # or tool registry names that must never appear on the site.

@@ -157,6 +157,11 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
 .meta.fresh span { white-space: nowrap; }
 .stale-note { margin: 4px 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.5;
   background: color-mix(in srgb, var(--gold) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line)); }
+.badge.clear { background: color-mix(in srgb, var(--c-code) 14%, transparent); color: color-mix(in srgb, var(--c-code) var(--tint-text), #000); }
+.facts { list-style: none; padding: 0; margin: 6px 0 4px; display: grid; gap: 6px; }
+.facts li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; font-size: 14px; line-height: 1.5; max-width: none !important; }
+.facts .ico { text-align: center; }
+.facts code { overflow-wrap: anywhere; }
 .badge.builtin { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
 .badge.cat { background: color-mix(in srgb, var(--c) 14%, transparent); color: color-mix(in srgb, var(--c) var(--tint-text), #000); }
 .heart { margin: -12px -10px -12px auto; min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 19px; line-height: 1; color: color-mix(in srgb, var(--muted) 75%, var(--surface)); padding: 0; transition: transform .15s; }
@@ -372,3 +377,4 @@ a.chip { text-decoration: none; color: var(--ink); display: inline-block; }
 .foot nav { justify-content: center; gap: 8px 48px; margin: 18px 0 0; }
 .foot nav a { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .foot .visits { margin: 16px 0 0; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.semi { font-weight: 600; }

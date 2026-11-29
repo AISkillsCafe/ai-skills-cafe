@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 DATA = os.path.join(SITE, "data")
 BASE = "https://www.aiskillscafe.com"
-CSS = "/style.css?v=26"
+CSS = "/style.css?v=28"
 
 CATS = {
     "docs": ("Documents & Office", "📄"), "code": ("Coding & Engineering", "🛠️"), "design": ("Design & Creative", "🎨"),
@@ -141,6 +141,35 @@ def stale_html(item):
             'It may still work, but check it’s still maintained before relying on it.</p>')
 
 
+def facts_html(s):
+    """The "What's inside" facts from scripts/inside.py, as on the menu."""
+    f = s.get("inside")
+    if not f:
+        return ""
+    li = lambda ico, h: f'<li><span class="ico" aria-hidden="true">{ico}</span><span>{h}</span></li>'
+    rows = []
+    if not f.get("scripts"):
+        rows.append(li("✓", "<b>Instructions only.</b> No scripts: your AI reads it, and nothing runs on its own."))
+    else:
+        n, checked = f["scripts"], f.get("checked", f["scripts"])
+        rows.append(li("📜", f'<b>Includes {n} script{"" if n == 1 else "s"}</b> ({e(", ".join(f.get("langs", [])))})'
+                              + (f". We read the first {checked}." if checked < n else ".")))
+        if f.get("runs"):
+            rows.append(li("⚙️", "<b>Runs other programs or commands</b> on your computer."))
+        if f.get("net"):
+            rows.append(li("🌐", "<b>Connects to the internet.</b>"))
+        if f.get("deletes"):
+            rows.append(li("🗑️", "<b>Deletes files</b>, often just its own temporary files."))
+    if f.get("keys"):
+        rows.append(li("🔑", "<b>Reads access keys:</b> " + ", ".join(f"<code>{e(k)}</code>" for k in f["keys"]) + "."))
+    elif f.get("doc_keys"):
+        rows.append(li("🔑", "<b>Its instructions mention API keys or tokens.</b>"))
+    if f.get("scripts") and not (f.get("runs") or f.get("net") or f.get("deletes") or f.get("keys")):
+        rows.append(li("✓", "No signs of running other programs, using the internet, reading keys or deleting files."))
+    return ('<h3>What it does on your computer</h3><ul class="facts">' + "".join(rows) + "</ul>"
+            '<p class="note">Found by an automatic read of the skill’s script files each night. It isn’t a security review: if you’re unsure, <span class="semi">read</span> the scripts yourself before using it.</p>')
+
+
 def clip(s, n=155):
     s = re.sub(r"\s+", " ", s or "").strip()
     return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
@@ -246,6 +275,8 @@ def skill_page(s, peers, tools_for, notes):
         badges.append('<span class="badge">✓ Comes with tests</span>')
     if s.get("has_scripts"):
         badges.append('<span class="badge">Includes scripts</span>')
+    if s.get("clear_when"):
+        badges.append('<span class="badge clear" title="Its description says when your AI should use it, so your AI is more likely to pick it up on its own.">✓ Clear when to use</span>')
 
     if builtin:
         meta = f'Comes with {e(builtin)}, by {e(s.get("author"))}. Nothing to download or install.'
@@ -286,6 +317,7 @@ def skill_page(s, peers, tools_for, notes):
     if what and what != blurb(s):
         body.append(f'<h3>What it does</h3><p>{e(what)}</p>')
     body.append(f'<h3>How to use it</h3>{how}')
+    body.append(facts_html(s))
     if tools_for:
         body.append(related_html("Works with these tools", tools_for, "tool"))
     if not builtin:

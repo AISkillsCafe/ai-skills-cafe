@@ -62,6 +62,24 @@ function staleness(s) {
 }
 const staleBadge = (s) => { const st = staleness(s); return st ? `<span class="badge stale" title="${esc(st.why)}">⚠ ${st.label}</span>` : ""; };
 const staleNote = (s) => { const st = staleness(s); return st ? `<p class="stale-note">⚠ <b>${st.label}.</b> ${esc(st.why)}</p>` : ""; };
+/* "What's inside": plain facts found in a skill's scripts by the nightly build (scripts/inside.py). */
+function factsHtml(s) {
+  const f = s.inside; if (!f) return "";
+  const li = (ico, html) => `<li><span class="ico" aria-hidden="true">${ico}</span><span>${html}</span></li>`;
+  const rows = [];
+  if (!f.scripts) rows.push(li("✓", "<b>Instructions only.</b> No scripts: your AI reads it, and nothing runs on its own."));
+  else {
+    rows.push(li("📜", `<b>Includes ${f.scripts} script${f.scripts === 1 ? "" : "s"}</b> (${esc(f.langs.join(", "))})${f.checked < f.scripts ? `. We read the first ${f.checked}.` : "."}`));
+    if (f.runs) rows.push(li("⚙️", "<b>Runs other programs or commands</b> on your computer."));
+    if (f.net) rows.push(li("🌐", "<b>Connects to the internet.</b>"));
+    if (f.deletes) rows.push(li("🗑️", "<b>Deletes files</b>, often just its own temporary files."));
+  }
+  if (f.keys && f.keys.length) rows.push(li("🔑", `<b>Reads access keys:</b> ${f.keys.map((k) => `<code>${esc(k)}</code>`).join(", ")}.`));
+  else if (f.doc_keys) rows.push(li("🔑", "<b>Its instructions mention API keys or tokens.</b>"));
+  if (f.scripts && !f.runs && !f.net && !f.deletes && !(f.keys || []).length)
+    rows.push(li("✓", "No signs of running other programs, using the internet, reading keys or deleting files."));
+  return `<h3>What it does on your computer</h3><ul class="facts">${rows.join("")}</ul><p class="note">${"Found by an automatic read of the skill’s script files each night. It isn’t a security review: if you’re unsure, <span class=\"semi\">read</span> the scripts yourself before using it."}</p>`;
+}
 const items = () => (mode === "skills" ? lib.skills : lib.tools);
 const byId = (id) => lib.skills.find((s) => s.id === id) || lib.tools.find((t) => t.id === id);
 
@@ -628,7 +646,8 @@ function openSkill(s) {
       <span class="badge cat" style="--c:var(--c-${s.category})">${CATS[s.category][0]}</span>
       <span class="badge">${ORIGINS[s.origin]}</span>
       ${s.has_tests ? '<span class="badge" title="The skill folder includes test or eval files">✓ Comes with tests</span>' : ""}
-      ${s.has_scripts ? '<span class="badge" title="The skill bundles programs your agent can run">Includes scripts</span>' : ""}`) + `
+      ${s.has_scripts ? '<span class="badge" title="The skill bundles programs your agent can run">Includes scripts</span>' : ""}
+      ${s.clear_when ? '<span class="badge clear" title="Its description says when your AI should use it, so your AI is more likely to pick it up on its own.">✓ Clear when to use</span>' : ""}`) + `
     <p class="lead">${esc(window.skillBlurb ? skillBlurb(s) : s.summary)}</p>
     <p class="meta">${s.stars ? `★ ${fmtNum(s.stars)} GitHub stars on the whole ${repoLink} collection` : `From ${repoLink}`}
       · licence ${esc(s.license || "not stated")}${s.open ? " (open)" : ""}</p>
@@ -645,7 +664,7 @@ function openSkill(s) {
     ${panel("inside", "")}
     ${notesHtml(id)}`);
 
-  const files = `<h3>Files in this skill (${(s.files || []).length})</h3><div class="files">${(s.files || []).map(esc).join("<br>")}</div>`;
+  const files = factsHtml(s) + `<h3>Files in this skill (${(s.files || []).length})</h3><div class="files">${(s.files || []).map(esc).join("<br>")}</div>`;
   let body = null;
   const inside = document.querySelector('[data-p="inside"]');
   inside.innerHTML = '<p class="note">Loading…</p>';
