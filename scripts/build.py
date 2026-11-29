@@ -151,6 +151,15 @@ def check_tool_pages(tools, old_tools):
     return hidden
 
 
+# Never list tools that buy or sell data (for example "Sell Clinical Notes to AI").
+DATA_TRADE = re.compile(r"\b(sell|buy|monetiz)\w*\b[^.]{0,40}\b(data|notes|records|datasets?)\b", re.I)
+
+
+def drop_data_trading(tools):
+    keep = [t for t in tools if not DATA_TRADE.search((t.get("name") or "") + " " + (t.get("description") or ""))]
+    return keep, len(tools) - len(keep)
+
+
 def log(msg, pct=None):
     print(("[%3d%%] " % pct if pct is not None else "       ") + msg, flush=True)
 
@@ -217,6 +226,9 @@ def main():
         tools, tsum = old_tools, {}
 
     if tools.get("tools"):
+        tools["tools"], traded = drop_data_trading(tools["tools"])
+        if traded:
+            log("Left %d tools off the menu: they buy or sell data." % traded)
         hidden = check_tool_pages(tools["tools"], old_tools)
         if hidden:
             log("No code link for %d tools: their page isn't listed as public." % hidden)
