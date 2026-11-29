@@ -19,6 +19,8 @@ REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers"
 MAX_PAGES = 2000
 MIN_STARS = 300
 MAX_TOOLS = 450
+# Hand-set categories where the automatic keyword sorting gets it wrong.
+TOOL_CATEGORY_FOR = {"io.github.wso2/fhir-mcp-server": "data"}
 SEARCH_QUERIES = ["topic:mcp-server", "topic:model-context-protocol", "topic:mcp"]
 SEARCH_PAGES = 3
 
@@ -40,7 +42,7 @@ lambdatest saucelabs cypress chromatic vanta drata hex grafbase hasura apollogra
 """.split())
 # GitHub organisations of well-known companies (io.github.<org>/...).
 VENDOR_ORGS = set("""
-github microsoft modelcontextprotocol upstash cloudflare getsentry stripe supabase supabase-community
+github microsoft modelcontextprotocol wso2 upstash cloudflare getsentry stripe supabase supabase-community
 awslabs aws googleapis google google-gemini hashicorp grafana mongodb-js redis neondatabase pulumi elastic
 datadog mendableai firecrawl browserbase exa-labs tavily-ai brave apify makenotion figma atlassian shopify
 twilio-labs posthog prisma vercel netlify docker jetbrains chroma-core qdrant pinecone-io zapier linear
@@ -224,7 +226,7 @@ def build_tool(entry, tier, brand, pub, kind, star_info):
         "version": s.get("version") or "",
         "stars": stars,
         "tier": tier,
-        "category": updater.categorize(name, desc),
+        "category": TOOL_CATEGORY_FOR.get(s["name"]) or updater.categorize(name, desc),
         "created": meta.get("publishedAt") or created or "",
         "updated": meta.get("updatedAt") or pushed or "",
         "remotes": remotes,

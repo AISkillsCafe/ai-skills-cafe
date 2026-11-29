@@ -170,6 +170,15 @@ def facts_html(s):
             '<p class="note">Found by an automatic read of the skill’s script files each night. It isn’t a security review: if you’re unsure, <span class="semi">read</span> the scripts yourself before using it.</p>')
 
 
+HEALTH = re.compile(r"\b(fhir|ehr|emr|hl7|patients?|clinical|medical records?|health records?)\b", re.I)
+
+
+def health_html(t):
+    if not HEALTH.search(f'{t.get("name", "")} {t.get("description", "")}'):
+        return ""
+    return '<p class="stale-note">🩺 <b>Health data.</b> Try it with test or sample data first. Only connect it to real patient records if your organisation has approved it and has the right agreements in place (such as HIPAA).</p>'
+
+
 def clip(s, n=155):
     s = re.sub(r"\s+", " ", s or "").strip()
     return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
@@ -390,7 +399,7 @@ def tool_page(t, peers, skills_for, blend_job=None):
             f'<h2 class="item-name">{e(t["name"])}</h2>',
             f'<p class="badges">{"".join(badges)}</p>',
             f'<p class="lead">{e(t.get("description") or t.get("summary"))}</p>',
-            f'<p class="meta">{meta}</p>', stale_html(s if path.startswith("/skill/") else t),
+            f'<p class="meta">{meta}</p>', stale_html(s if path.startswith("/skill/") else t), health_html(t),
             f'<p class="item-cta"><a class="btn big" href="{e(menu_link(t))}">See it on the menu →</a></p>',
             (f'<p class="note">☕ Part of the café’s <a href="{BLEND_PATH}">House Blend</a>: our pick for “{e(blend_job)}”.</p>' if blend_job else ""),
             '<h3>What is an MCP tool?</h3><p>An MCP server is a small connector that lets your AI agent act on a service, '

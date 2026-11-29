@@ -80,6 +80,8 @@ function factsHtml(s) {
     rows.push(li("✓", "No signs of running other programs, using the internet, reading keys or deleting files."));
   return `<h3>What it does on your computer</h3><ul class="facts">${rows.join("")}</ul><p class="note">${"Found by an automatic read of the skill’s script files each night. It isn’t a security review: if you’re unsure, <span class=\"semi\">read</span> the scripts yourself before using it."}</p>`;
 }
+const HEALTH = /\b(fhir|ehr|emr|hl7|patients?|clinical|medical records?|health records?)\b/i;
+const healthNote = (t) => (HEALTH.test(`${t.name} ${t.description}`) ? `<p class="stale-note">🩺 <b>Health data.</b> Try it with test or sample data first. Only connect it to real patient records if your organisation has approved it and has the right agreements in place (such as HIPAA).</p>` : "");
 const items = () => (mode === "skills" ? lib.skills : lib.tools);
 const byId = (id) => lib.skills.find((s) => s.id === id) || lib.tools.find((t) => t.id === id);
 
@@ -854,6 +856,7 @@ function openTool(t) {
     <p class="meta">${t.stars ? `★ ${fmtNum(t.stars)} GitHub stars` : "No public star count"}${t.version ? ` · version ${esc(t.version)}` : ""} ${skills.length ? ` · used by ${skills.length} skill${skills.length === 1 ? "" : "s"}` : ""}</p>
     <p class="meta fresh">${t.repo_pushed ? `<span title="${esc(fmtDate(t.repo_pushed))}">Code updated ${ago(t.repo_pushed)}</span> · ` : ""}<span title="When the publisher last updated its entry in the MCP Registry">Listing updated ${fmtDate(t.updated)}</span> · <span title="The café re-reads the MCP Registry each night">✓ Checked by the café ${fmtDate(lib.tools_updated_at)}</span></p>
     ${staleNote(t)}
+    ${healthNote(t)}
     ${rateHtml(id)}
     ${tabsHtml([["invoke", "How to connect"], ["about", "About"], ["inside", "Details"], ["notes", "My notes"]])}
     ${panel("invoke", platformSeg([["claude-code", "Claude Code"], ["claude-desktop", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]) +
