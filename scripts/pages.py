@@ -14,13 +14,14 @@ import json
 import os
 import re
 import shutil
+from datetime import datetime, timezone
 from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 DATA = os.path.join(SITE, "data")
 BASE = "https://www.aiskillscafe.com"
-CSS = "/style.css?v=25"
+CSS = "/style.css?v=26"
 
 CATS = {
     "docs": ("Documents & Office", "📄"), "code": ("Coding & Engineering", "🛠️"), "design": ("Design & Creative", "🎨"),
@@ -112,6 +113,32 @@ def safe_url(u):
 def fmt_num(n):
     n = n or 0
     return "%.1fk" % (n / 1000) if n >= 10000 else "{:,}".format(n)
+
+
+TODAY = ""   # the night's build date, set in main()
+
+
+def nice_date(d):
+    try:
+        return datetime.fromisoformat((d or "")[:10]).strftime("%d %b %Y").lstrip("0")
+    except ValueError:
+        return e((d or "")[:10])
+
+
+def stale_html(item):
+    """A plain warning when the code hasn't changed in over a year, or has been archived."""
+    if item.get("kind") == "tool" and item.get("repo_archived"):
+        return '<p class="stale-note">⚠ <b>Archived.</b> Its author has archived the code on GitHub, so it won’t get fixes or updates.</p>'
+    d = item.get("repo_pushed") if item.get("kind") == "tool" else item.get("updated")
+    try:
+        when = datetime.fromisoformat((d or "")[:10])
+        last = datetime.fromisoformat(TODAY[:10])
+    except ValueError:
+        return ""
+    if (last - when).days <= 365:
+        return ""
+    return (f'<p class="stale-note">⚠ <b>No updates in 1+ year.</b> Its code hasn’t changed since {nice_date(d)}. '
+            'It may still work, but check it’s still maintained before relying on it.</p>')
 
 
 def clip(s, n=155):
@@ -231,7 +258,8 @@ def skill_page(s, peers, tools_for, notes):
             meta += f' · ★ {fmt_num(s["stars"])} stars on the whole collection'
         meta += f' · licence {e(s.get("license") or "not stated")}' + (" (open)" if s.get("open") else "")
         if (s.get("updated") or "")[:10]:
-            meta += f' · updated {e(s["updated"][:10])}'
+            meta += f' · source updated {nice_date(s["updated"])}'
+        meta += f' · ✓ checked by the café {nice_date(TODAY)}'
 
     note = notes.get(s["id"]) or notes.get(repo)
     if builtin:
@@ -251,7 +279,7 @@ def skill_page(s, peers, tools_for, notes):
             f'<h2 class="item-name">{e(s["name"])}</h2>',
             f'<p class="badges">{"".join(badges)}</p>',
             f'<p class="lead">{e(blurb(s))}</p>',
-            f'<p class="meta">{meta}</p>',
+            f'<p class="meta">{meta}</p>', stale_html(s if path.startswith("/skill/") else t),
             f'<p class="item-cta"><a class="btn big" href="{e(menu_link(s))}">See it on the menu →</a></p>']
     if when:
         body.append(f'<h3>When to reach for it</h3><p>{e(when)}</p>')
@@ -315,6 +343,9 @@ def tool_page(t, peers, skills_for, blend_job=None):
         meta += f' · ★ {fmt_num(t["stars"])} GitHub stars'
     if t.get("version"):
         meta += f' · version {e(t["version"])}'
+    if t.get("repo_pushed"):
+        meta += f' · code updated {nice_date(t["repo_pushed"])}'
+    meta += f' · ✓ checked by the café {nice_date(TODAY)}'
     if links:
         meta += " · " + " · ".join(links)
     badges = [f'<span class="badge {e(t["tier"])}" title="{e(TIER_HELP["tool"].get(t["tier"], ""))}">{e(TIERS.get(t["tier"], ""))}</span>',
@@ -327,7 +358,7 @@ def tool_page(t, peers, skills_for, blend_job=None):
             f'<h2 class="item-name">{e(t["name"])}</h2>',
             f'<p class="badges">{"".join(badges)}</p>',
             f'<p class="lead">{e(t.get("description") or t.get("summary"))}</p>',
-            f'<p class="meta">{meta}</p>',
+            f'<p class="meta">{meta}</p>', stale_html(s if path.startswith("/skill/") else t),
             f'<p class="item-cta"><a class="btn big" href="{e(menu_link(t))}">See it on the menu →</a></p>',
             (f'<p class="note">☕ Part of the café’s <a href="{BLEND_PATH}">House Blend</a>: our pick for “{e(blend_job)}”.</p>' if blend_job else ""),
             '<h3>What is an MCP tool?</h3><p>An MCP server is a small connector that lets your AI agent act on a service, '
@@ -437,7 +468,9 @@ def write_dir(name, pages):
 
 
 def main():
+    global TODAY
     lib = load("skills.json", {})
+    TODAY = (lib.get("updated_at") or datetime.now(timezone.utc).isoformat())[:10]
     skills = [s for s in load("builtins.json", {}).get("items", []) if s.get("id") and s.get("name")] + lib.get("skills", [])
     skills = [s for s in skills if s.get("category") in CATS]
     tools = [t for t in load("tools.json", {}).get("tools", []) if t.get("id") and t.get("name")]

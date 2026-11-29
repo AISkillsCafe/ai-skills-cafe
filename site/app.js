@@ -42,6 +42,26 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "n
 const safeUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "#");
 const repoLabel = (u) => ({ "github.com": "GitHub page", "gitlab.com": "GitLab page", "bitbucket.org": "Bitbucket page" })[
   (String(u || "").match(/^https:\/\/(?:www\.)?([^/]+)/) || [])[1]] || "Code page";
+/* Freshness: how long ago something changed, and whether it looks abandoned (no change in over a year). */
+const DAY = 864e5;
+function ago(d) {
+  const t = Date.parse(d || ""); if (!t) return "";
+  const days = Math.max(0, Math.floor((Date.now() - t) / DAY));
+  if (days < 1) return "today";
+  if (days < 2) return "yesterday";
+  if (days < 45) return `${days} days ago`;
+  if (days < 365) return `${Math.round(days / 30.4)} months ago`;
+  return "over a year ago";
+}
+function staleness(s) {
+  if (s.builtin) return null;
+  if (s.kind === "tool" && s.repo_archived) return { label: "Archived", why: "Its author has archived the code on GitHub, so it won’t get fixes or updates." };
+  const d = s.kind === "tool" ? s.repo_pushed : s.updated, t = Date.parse(d || "");
+  return t && Date.now() - t > 365 * DAY
+    ? { label: "No updates in 1+ year", why: `Its code hasn’t changed since ${fmtDate(d)}. It may still work, but check it’s still maintained before relying on it.` } : null;
+}
+const staleBadge = (s) => { const st = staleness(s); return st ? `<span class="badge stale" title="${esc(st.why)}">⚠ ${st.label}</span>` : ""; };
+const staleNote = (s) => { const st = staleness(s); return st ? `<p class="stale-note">⚠ <b>${st.label}.</b> ${esc(st.why)}</p>` : ""; };
 const items = () => (mode === "skills" ? lib.skills : lib.tools);
 const byId = (id) => lib.skills.find((s) => s.id === id) || lib.tools.find((t) => t.id === id);
 
@@ -186,6 +206,7 @@ function cardHtml(s, i) {
       ${s.is_new ? '<span class="badge new">New</span>' : ""}
       <span class="badge ${s.tier}">${TIERS[s.tier]}</span>
       ${s.builtin ? `<span class="badge builtin" title="Comes with ${esc(s.builtin)} — nothing to download">Built in</span>` : ""}
+      ${staleBadge(s)}
       ${extra}
       ${s.stars ? `<span title="GitHub stars of the source repository">★ ${fmtNum(s.stars)}</span>` : ""}
       ${mine ? `<span class="mine" title="Your rating">${"★".repeat(mine)}</span>` : ""}
@@ -610,7 +631,9 @@ function openSkill(s) {
       ${s.has_scripts ? '<span class="badge" title="The skill bundles programs your agent can run">Includes scripts</span>' : ""}`) + `
     <p class="lead">${esc(window.skillBlurb ? skillBlurb(s) : s.summary)}</p>
     <p class="meta">${s.stars ? `★ ${fmtNum(s.stars)} GitHub stars on the whole ${repoLink} collection` : `From ${repoLink}`}
-      · updated ${fmtDate(s.updated)} · licence ${esc(s.license || "not stated")}${s.open ? " (open)" : ""}</p>
+      · licence ${esc(s.license || "not stated")}${s.open ? " (open)" : ""}</p>
+    <p class="meta fresh"><span title="${esc(fmtDate(s.updated))}">Source updated ${ago(s.updated)}</span> · <span title="The café re-reads every source each night">✓ Checked by the café ${fmtDate(lib.updated_at)}</span></p>
+    ${staleNote(s)}
     ${rateHtml(id)}
     ${tabsHtml([["invoke", "How to use it"], ["about", "About"], ["inside", "What’s inside"], ["notes", "My notes"]])}
     ${panel("invoke", (skillNotes[s.id] || skillNotes[s.repo] ? `<p class="setup-note">${esc(skillNotes[s.id] || skillNotes[s.repo])}</p>` : "") + platformSeg([["claude-code", "Claude Code"], ["claude-app", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]), true)}
@@ -809,7 +832,9 @@ function openTool(t) {
       <span class="badge cat" style="--c:var(--c-${t.category})">${CATS[t.category][0]}</span>
       <span class="badge ${t.is_remote ? "remote" : ""}">${t.is_remote ? "☁ Remote — no install" : "💻 Runs on your computer"}</span>`) + `
     <p class="lead">${esc(t.description)}</p>
-    <p class="meta">${t.stars ? `★ ${fmtNum(t.stars)} GitHub stars` : "No public star count"}${t.version ? ` · version ${esc(t.version)}` : ""} · published ${fmtDate(t.created)}${skills.length ? ` · used by ${skills.length} skill${skills.length === 1 ? "" : "s"}` : ""}</p>
+    <p class="meta">${t.stars ? `★ ${fmtNum(t.stars)} GitHub stars` : "No public star count"}${t.version ? ` · version ${esc(t.version)}` : ""} ${skills.length ? ` · used by ${skills.length} skill${skills.length === 1 ? "" : "s"}` : ""}</p>
+    <p class="meta fresh">${t.repo_pushed ? `<span title="${esc(fmtDate(t.repo_pushed))}">Code updated ${ago(t.repo_pushed)}</span> · ` : ""}<span title="When the publisher last updated its entry in the MCP Registry">Listing updated ${fmtDate(t.updated)}</span> · <span title="The café re-reads the MCP Registry each night">✓ Checked by the café ${fmtDate(lib.tools_updated_at)}</span></p>
+    ${staleNote(t)}
     ${rateHtml(id)}
     ${tabsHtml([["invoke", "How to connect"], ["about", "About"], ["inside", "Details"], ["notes", "My notes"]])}
     ${panel("invoke", platformSeg([["claude-code", "Claude Code"], ["claude-desktop", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]) +

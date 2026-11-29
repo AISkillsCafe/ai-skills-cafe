@@ -104,38 +104,44 @@ def keep_open_only(library, tools):
 
 
 def repo_is_public(url):
-    """True if the repository page is listed as public, False if not, None if we couldn't tell right now."""
+    """-> (verdict, info). verdict: True if the repository page is listed as public, False if not, None if we
+    couldn't tell right now. info: {"pushed": last change, "archived": bool} when GitHub told us."""
     rk = tools_updater.repo_key(url)
     if rk:
         try:
             meta = updater.gh("/repos/" + rk)
-            return meta.get("private") is False and meta.get("visibility", "public") == "public"
+            ok = meta.get("private") is False and meta.get("visibility", "public") == "public"
+            return ok, ({"pushed": meta.get("pushed_at") or "", "archived": bool(meta.get("archived"))} if ok else None)
         except urllib.error.HTTPError as e:
             if e.code in (404, 451):
-                return False
+                return False, None
         except Exception:
             pass                                   # rate limited or offline: try the page itself
     try:                                           # anyone can open a public page without signing in
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": updater.UA})
         with urllib.request.urlopen(req, timeout=20) as r:
-            return 200 <= r.status < 300
+            return 200 <= r.status < 300, None
     except urllib.error.HTTPError as e:
-        return False if e.code in (401, 403, 404, 410, 451) else None
+        return (False if e.code in (401, 403, 404, 410, 451) else None), None
     except Exception:
-        return None
+        return None, None
 
 
 def check_tool_pages(tools, old_tools):
     """Only link a tool's code page when it is listed as public; otherwise show no link at all."""
-    prev = {t.get("id"): t.get("repo_public") for t in (old_tools or {}).get("tools", [])}
+    prev = {t.get("id"): t for t in (old_tools or {}).get("tools", [])}
     todo = [t for t in tools if t.get("repo_url")]
     with ThreadPoolExecutor(max_workers=8) as pool:
         verdicts = list(pool.map(lambda t: repo_is_public(t["repo_url"]), todo))
     hidden = 0
-    for t, ok in zip(todo, verdicts):
+    for t, (ok, info) in zip(todo, verdicts):
+        old = prev.get(t["id"]) or {}
         if ok is None:
-            ok = bool(prev.get(t["id"]))           # couldn't check tonight: keep last night's answer
+            ok = bool(old.get("repo_public"))      # couldn't check tonight: keep last night's answer
         t["repo_public"] = ok
+        if ok:                                     # when the code last changed (for the "not updated in a year" note)
+            info = info or {"pushed": old.get("repo_pushed", ""), "archived": old.get("repo_archived", False)}
+            t["repo_pushed"], t["repo_archived"] = info["pushed"], info["archived"]
         if not ok:
             hidden += 1
             if t.get("url") == t["repo_url"]:
