@@ -37,7 +37,7 @@ export class Counter extends DurableObject {
     if (add) {
       n += 1;
       await this.ctx.storage.put("visitors", n);
-      await this.tally(from);
+      try { await this.tally(from); } catch (e) {}   // the count must never fail because of the tally
     }
     return n;
   }
@@ -70,7 +70,8 @@ export default {
         const counter = env.COUNTER.get(env.COUNTER.idFromName("site"));
         if (url.pathname === "/api/sources") {
           if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
-          return Response.json(await counter.sources(), NO_STORE);
+          try { return Response.json(await counter.sources(), NO_STORE); }
+          catch (e) { return Response.json({ error: "unavailable", reason: String((e && e.message) || e).slice(0, 200) }, { status: 503, ...NO_STORE }); }
         }
         if (request.method !== "GET" && request.method !== "POST") return new Response("Method not allowed", { status: 405 });
         let from = "";
