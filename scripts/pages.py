@@ -233,7 +233,7 @@ def page(title, desc, path, body, ld):
   <p class="visits" id="visits" hidden></p>
 </footer>
 <script src="/config.js?v=4"></script>
-<script src="/links.js?v=6"></script>
+<script src="/links.js?v=7"></script>
 </body>
 </html>
 """

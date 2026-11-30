@@ -2,6 +2,8 @@
 
 Run:  python scripts/serve.py      then open http://localhost:8080
 """
+import datetime
+import json
 import os
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -10,6 +12,9 @@ SITE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 
 VISITORS = [1234]   # pretend count for the local preview; the real one lives on Cloudflare (worker/index.js)
+# pretend "where visitors come from" tally for the local preview (the real one is also in worker/index.js)
+SOURCES = {"since": "2026-11-29", "total": {"reddit.com": 41, "direct": 17, "google": 3, "bing.com": 1},
+           "days": {"2026-11-29": {"reddit.com": 41, "direct": 17, "google": 3, "bing.com": 1}}}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -25,13 +30,33 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def sources(self):
+        body = json.dumps(SOURCES).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         if self.path.partition("?")[0] == "/api/visitors":
             return self.visitors(0)
+        if self.path.partition("?")[0] == "/api/sources":
+            return self.sources()
         return super().do_GET()
 
     def do_POST(self):
         if self.path.partition("?")[0] == "/api/visitors":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                site = (json.loads(self.rfile.read(min(n, 200)) or b"{}").get("from") or "direct")[:80]
+            except ValueError:
+                site = "direct"
+            today = datetime.date.today().isoformat()
+            SOURCES["total"][site] = SOURCES["total"].get(site, 0) + 1
+            day = SOURCES["days"].setdefault(today, {})
+            day[site] = day.get(site, 0) + 1
+            print("counted a new visitor from", site)
             return self.visitors(1)
         self.send_error(405)
 

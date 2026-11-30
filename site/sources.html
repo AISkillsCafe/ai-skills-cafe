@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Where visitors come from — AI Skills Café</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=28">
+<style>
+  .tally td.n, .tally th.n { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+  .tally .bar { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--accent, currentColor); opacity: .55; }
+  .sources-note { color: var(--muted, inherit); font-size: 14px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M6 12h17v7a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z" fill="currentColor"/><path d="M23 14h2.5a3.5 3.5 0 0 1 0 7H23" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11 3c-1.5 2 1.5 3 0 6M16 3c-1.5 2 1.5 3 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".55"/></svg>
+    <div><h1>AI Skills Café</h1><p>Where visitors come from</p></div>
+  </a>
+  <div class="top-actions">
+    <a class="btn ghost" href="/menu" aria-label="Back to the menu">←<span class="long"> Back to the menu</span></a>
+  </div>
+</header>
+
+<main class="page" id="main">
+  <h2>Where visitors come from</h2>
+  <p class="sources-note" id="since">Loading…</p>
+  <h3>All time</h3>
+  <table class="tally" id="total"></table>
+  <h3>By day</h3>
+  <div id="days"></div>
+  <p class="sources-note">Each browser is counted once, on its first visit. “Direct or unknown” covers typed addresses, bookmarks, and apps or sites that don’t say where the visitor came from (the Reddit phone app often doesn’t). Nothing about the visitor is stored, only the name of the website.</p>
+</main>
+
+<script>
+(function () {
+  function label(site) { return site === "direct" ? "Direct or unknown" : site === "google" ? "Google search" : site === "yahoo" ? "Yahoo" : site; }
+  function rows(counts, total) {
+    var list = Object.keys(counts).map(function (k) { return [k, counts[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var top = list.length ? list[0][1] : 1;
+    return '<thead><tr><th>Website</th><th class="n">Visitors</th><th class="n">Share</th></tr></thead><tbody>' +
+      list.map(function (r) {
+        var pct = total ? Math.round(r[1] * 100 / total) : 0;
+        return '<tr><td>' + label(r[0]).replace(/[<>&"]/g, "") + '<span class="bar" style="width:' + Math.max(2, r[1] * 100 / top) + '%"></span></td>' +
+          '<td class="n">' + r[1].toLocaleString("en-US") + '</td><td class="n">' + pct + '%</td></tr>';
+      }).join("") + '</tbody>';
+  }
+  function sum(o) { var n = 0; for (var k in o) n += o[k]; return n; }
+  fetch("/api/sources", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+    var all = sum(d.total || {});
+    document.getElementById("since").textContent = d.since
+      ? all.toLocaleString("en-US") + " new visitors since " + new Date(d.since + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + ", when the café started noting where they come from."
+      : "No visitors noted yet. The tally starts with the next new visitor.";
+    document.getElementById("total").innerHTML = all ? rows(d.total, all) : "";
+    var days = Object.keys(d.days || {}).sort().reverse();
+    document.getElementById("days").innerHTML = days.map(function (day) {
+      var c = d.days[day], n = sum(c);
+      return '<h4>' + new Date(day + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) +
+        ' · ' + n + (n === 1 ? ' visitor' : ' visitors') + '</h4><table class="tally">' + rows(c, n) + '</table>';
+    }).join("") || '<p class="sources-note">Nothing yet.</p>';
+  }).catch(function () { document.getElementById("since").textContent = "Couldn’t load the numbers just now. Try again in a minute."; });
+})();
+</script>
+</body>
+</html>

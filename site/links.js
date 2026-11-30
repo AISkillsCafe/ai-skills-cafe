@@ -14,12 +14,20 @@
   });
 
   /* Visitor count: a browser is counted once, the first time it opens the café.
-     Nothing about the visitor is sent or stored, just "one more". */
+     Nothing about the visitor is sent or stored, just "one more" plus the name of the
+     website they came from (e.g. "reddit.com"), never the page address or anything about them. */
   var box = document.getElementById("visits");
   if (!box || !window.fetch) return;
   var KEY = "aiskillscafe.counted", counted = false;
   try { counted = localStorage.getItem(KEY) === "1"; } catch (e) { counted = true; }   // no storage: just show the count
-  fetch("/api/visitors", { method: counted ? "GET" : "POST", cache: "no-store" })
+  var from = "direct";
+  try { if (document.referrer) from = new URL(document.referrer).hostname || "direct"; } catch (e) {}
+  if (from === location.hostname) from = "direct";
+  fetch("/api/visitors", counted ? { cache: "no-store" } : {
+    method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ from: from })
+  })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) {
       if (typeof d.visitors !== "number" || d.visitors < 1) return;
