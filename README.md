@@ -1,6 +1,6 @@
 # AI Skills Café
 
-A free, curated menu of AI agent **skills** (SKILL.md) and **tools** (MCP servers), with setup steps for Claude, ChatGPT, Codex, Gemini CLI, GitHub Copilot, Cursor and other agents.
+A free, curated menu of AI agent **skills** (SKILL.md) and **tools** (MCP servers), with setup steps for Claude, ChatGPT, Codex, Gemini CLI, Grok Build, GitHub Copilot, Cursor and other agents.
 
 Live site: https://www.aiskillscafe.com
 

@@ -310,7 +310,7 @@ def skill_page(s, peers, tools_for, notes):
         get = ("You can download it from the menu as a ready-to-use folder, or copy its instructions."
                if s.get("open") else
                "Its licence doesn’t allow copies here, so the menu sends you to the author’s page to get it.")
-        how = (f'<p>The menu has copy-paste setup steps for Claude Code, the Claude app, ChatGPT, Codex, Gemini CLI, '
+        how = (f'<p>The menu has copy-paste setup steps for Claude Code, the Claude app, ChatGPT, Codex, Gemini CLI, Grok Build, '
                f'GitHub Copilot, Cursor and other agents. {get} Once it’s added, just ask your AI for the task and it uses the skill when it fits.</p>')
     if note:
         how = f'<p class="setup-note">{e(note)}</p>' + how
@@ -394,7 +394,7 @@ def tool_page(t, peers, skills_for, blend_job=None):
               f'<span class="badge">{"☁ Remote" if t.get("is_remote") else "💻 Local"}</span>']
     how = (f'<p>{connection(t)}</p>'
            + ('<p>It needs an access key or token from the service. The menu explains where to get one.</p>' if needs_key(t) else "")
-           + '<p>The menu has copy-paste setup steps for Claude Code, the Claude app, ChatGPT, Codex, Gemini CLI, GitHub Copilot, Cursor and other agents.</p>')
+           + '<p>The menu has copy-paste setup steps for Claude Code, the Claude app, ChatGPT, Codex, Gemini CLI, Grok Build, GitHub Copilot, Cursor and other agents.</p>')
     body = [crumbs("Tools", "/menu?mode=tools", t["name"]),
             f'<h2 class="item-name">{e(t["name"])}</h2>',
             f'<p class="badges">{"".join(badges)}</p>',
@@ -479,7 +479,7 @@ def blend_page(picks):
             'you trust: a connected tool can act on your behalf.</p>',
             '<h3>What is an MCP tool?</h3><p>An MCP server is a small connector that lets your AI agent act on a service, '
             'like opening a pull request or updating a Notion page, instead of only talking about it. '
-            'Each tool on the menu has copy-paste setup steps for Claude Code, the Claude app, ChatGPT, Codex, Gemini CLI, '
+            'Each tool on the menu has copy-paste setup steps for Claude Code, the Claude app, ChatGPT, Codex, Gemini CLI, Grok Build, '
             'GitHub Copilot and Cursor.</p>',
             '<p class="item-cta"><a class="btn big" href="/menu?mode=tools">See all tools on the menu →</a></p>']
     items = [{"@type": "ListItem", "position": i + 1, "name": t["name"], "url": BASE + "/tool/" + t["_page"]}

@@ -517,7 +517,7 @@ function openBuiltin(s) {
     ${tabsHtml([["invoke", "How to use it"], ["about", "About"], ["notes", "My notes"]])}
     ${panel("invoke", `<p class="pick">In ${esc(app)}:</p><ol class="steps">${steps}</ol>
       ${(s.notes || []).map((n) => `<p class="note">${esc(n)}</p>`).join("")}
-      <p class="note">Only in ${esc(app)}. Other agents (ChatGPT, Gemini CLI, Copilot, Cursor) don’t have this feature.</p>`, true)}
+      <p class="note">Only in ${esc(app)}. Other agents (ChatGPT, Gemini CLI, Grok Build, Copilot, Cursor) don’t have this feature.</p>`, true)}
     ${panel("about", `
       ${s.use_case ? `<h3>When to reach for it</h3><p>${esc(s.use_case)}</p>` : ""}
       <h3>What it does</h3><p>${esc(s.description)}</p>
@@ -571,6 +571,9 @@ function invokeHtml(s, platform) {
   if (platform === "gemini") return placeSteps(s, "~/.gemini/skills", ".gemini/skills",
     `<b>Start Gemini CLI</b> and type ${cmd("/skills list")}to check it’s there.`,
     `<b>Invoke it</b> by describing your task. Gemini asks you to approve the skill before using it:${cmd(ask)}`);
+  if (platform === "grok") return placeSteps(s, "~/.agents/skills", ".grok/skills",
+    `<b>Start Grok Build</b> (type <code>grok</code> in a terminal, or open its Agents Window). In the terminal, type ${cmd("/skills")}to check it’s there. <span class="note">Grok Build also reads skills you’ve already put in Claude’s or Codex’s skills folders.</span>`,
+    `<b>Invoke it</b> by describing your task, or name it:${cmd(ask)}`);
   if (platform === "copilot") return placeSteps(s, "~/.copilot/skills", ".github/skills",
     "<b>Open Copilot Chat in VS Code</b> in Agent mode. (Skills in <code>~/.claude/skills</code> work too.)",
     `<b>Invoke it</b> with the slash command:${cmd("/" + s.slug)}or describe your task.`);
@@ -657,7 +660,7 @@ function openSkill(s) {
     ${staleNote(s)}
     ${rateHtml(id)}
     ${tabsHtml([["invoke", "How to use it"], ["about", "About"], ["inside", "What’s inside"], ["notes", "My notes"]])}
-    ${panel("invoke", (skillNotes[s.id] || skillNotes[s.repo] ? `<p class="setup-note">${esc(skillNotes[s.id] || skillNotes[s.repo])}</p>` : "") + platformSeg([["claude-code", "Claude Code"], ["claude-app", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]), true)}
+    ${panel("invoke", (skillNotes[s.id] || skillNotes[s.repo] ? `<p class="setup-note">${esc(skillNotes[s.id] || skillNotes[s.repo])}</p>` : "") + platformSeg([["claude-code", "Claude Code"], ["claude-app", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["grok", "Grok Build"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]), true)}
     ${panel("about", `
       ${when ? `<h3>When to reach for it</h3><p>${esc(when)}</p>` : ""}
       ${what ? `<h3>What it does</h3><p>${esc(what)}</p>` : ""}
@@ -806,6 +809,18 @@ function connectHtml(t, platform) {
       <li><b>Restart Gemini CLI</b>, then type ${cmd("/mcp")}to check it’s connected.</li>
       <li><b>Try it:</b>${cmd(ask)}</li></ol>${remote ? "" : runtimeNote(spec)}${keysNote(spec)}`;
   }
+  if (platform === "grok") {
+    const toml = remote
+      ? `[mcp_servers.${t.slug}]\nurl = "${spec.url}"` +
+        (spec.headers.length ? `\nheaders = { ${spec.headers.map((h) => `${JSON.stringify(h.name)} = ${JSON.stringify(placeholder(h.name))}`).join(", ")} }` : "")
+      : `[mcp_servers.${t.slug}]\ncommand = "${spec.command}"\nargs = [${spec.args.map((a) => JSON.stringify(a)).join(", ")}]` +
+        (spec.env.length ? `\nenv = { ${spec.env.map((e) => `${e.name} = ${JSON.stringify(envValue(e))}`).join(", ")} }` : "");
+    return `<ol class="steps"><li>Open (or create) <code>config.toml</code> in the <code>.grok</code> folder inside your user folder.</li>
+      <li><b>Add this</b> at the end:${cmd(toml)}</li>
+      <li><b>Start Grok Build</b> (type <code>grok</code> in a terminal), then type ${cmd("/mcps")}to check it’s connected.${remote ? " If the tool asks you to sign in, Grok Build opens the sign-in page for you." : ""}</li>
+      <li><b>Try it:</b>${cmd(ask)}</li></ol>
+      <p class="note">Already set this tool up for Claude Code or Cursor? Grok Build reads those settings too, so it may already be there.</p>${remote ? "" : runtimeNote(spec)}${keysNote(spec)}`;
+  }
   if (platform === "copilot") {
     const entry = remote
       ? Object.assign({ type: spec.transport, url: spec.url }, spec.headers.length ? { headers: Object.fromEntries(spec.headers.map((h) => [h.name, placeholder(h.name)])) } : {})
@@ -846,7 +861,7 @@ function openTool(t) {
   const id = t.id;
   const skills = (t.skills || []).map((sid) => lib.skills.find((s) => s.id === sid)).filter(Boolean);
   const spec = serverSpec(t);
-  const works = spec && spec.kind === "remote" ? "Claude, ChatGPT, Codex, Gemini, Copilot, Cursor and more" : "Claude Code, the Claude app, Codex, Gemini CLI, Copilot, Cursor and more";
+  const works = spec && spec.kind === "remote" ? "Claude, ChatGPT, Codex, Gemini, Grok, Copilot, Cursor and more" : "Claude Code, the Claude app, Codex, Gemini CLI, Grok Build, Copilot, Cursor and more";
   showSheet(t, headHtml(t, "🔌", `
       <span class="badge ${t.tier}" title="${TIER_HELP.tool[t.tier]}">${TIERS[t.tier]}</span>
       <span class="badge" title="The MCP Registry checked that the publisher controls this ${t.verified_by === "github" ? "GitHub account" : "domain"}">✓ ${t.verified_by === "github" ? "GitHub" : "Domain"} verified</span>
@@ -859,7 +874,7 @@ function openTool(t) {
     ${healthNote(t)}
     ${rateHtml(id)}
     ${tabsHtml([["invoke", "How to connect"], ["about", "About"], ["inside", "Details"], ["notes", "My notes"]])}
-    ${panel("invoke", platformSeg([["claude-code", "Claude Code"], ["claude-desktop", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]) +
+    ${panel("invoke", platformSeg([["claude-code", "Claude Code"], ["claude-desktop", "Claude app"], ["chatgpt", "ChatGPT"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["grok", "Grok Build"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["other", "Other agents"]]) +
       `<p class="note">Works with ${works}.</p>`, true)}
     ${panel("about", `
       <h3>Skills that use it</h3>
