@@ -13,7 +13,7 @@ SITE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 VISITORS = [1234]   # pretend count for the local preview; the real one lives on Cloudflare (worker/index.js)
 # pretend "where visitors come from" tally for the local preview (the real one is also in worker/index.js)
-SOURCES = {"since": "2026-11-29", "total": {"reddit.com": 41, "direct": 17, "google": 3, "bing.com": 1},
+SOURCES = {"since": "2026-11-29", "total": {"reddit.com": 41, "com.reddit.frontpage": 9, "direct": 17, "google": 3, "bing.com": 1},
            "days": {"2026-11-29": {"reddit.com": 41, "direct": 17, "google": 3, "bing.com": 1}}}
 
 

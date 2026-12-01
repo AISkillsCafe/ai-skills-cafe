@@ -18,7 +18,7 @@ function tidySite(raw) {
   if (!h || h === "direct") return "direct";
   if (!/^[a-z0-9.-]{1,80}$/.test(h)) return "other";
   h = h.replace(/^(www|m|old|new|out|np|l|lm)\./, "");
-  if (/(^|\.)reddit\.com$|^redd\.it$/.test(h)) return "reddit.com";
+  if (/(^|\.)reddit\.com$|^redd\.it$|^com\.reddit\./.test(h)) return "reddit.com";   // com.reddit.frontpage = the Reddit Android app
   if (/(^|\.)google\.[a-z.]+$/.test(h)) return "google";
   if (/(^|\.)bing\.com$/.test(h)) return "bing.com";
   if (/(^|\.)duckduckgo\.com$/.test(h)) return "duckduckgo.com";

@@ -38,7 +38,14 @@
 <script>
 (function () {
   function label(site) { return site === "direct" ? "Direct or unknown" : site === "google" ? "Google search" : site === "yahoo" ? "Yahoo" : site; }
+  /* the Reddit Android app reports itself as "com.reddit.frontpage"; show it under reddit.com */
+  function group(counts) {
+    var out = {};
+    for (var k in counts) { var g = /^com\.reddit\./.test(k) ? "reddit.com" : k; out[g] = (out[g] || 0) + counts[k]; }
+    return out;
+  }
   function rows(counts, total) {
+    counts = group(counts);
     var list = Object.keys(counts).map(function (k) { return [k, counts[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
     var top = list.length ? list[0][1] : 1;
     return '<thead><tr><th>Website</th><th class="n">Visitors</th><th class="n">Share</th></tr></thead><tbody>' +
