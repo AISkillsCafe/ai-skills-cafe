@@ -17,6 +17,14 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+NEW_DAYS = 7   # "New" = first added to the café within this many days
+
+
+def is_recent(first_seen, days=NEW_DAYS):
+    """True when an ISO date-time (e.g. 2026-12-02T03:08:09Z) falls within the last `days` days."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return bool(first_seen) and first_seen >= cutoff
+
 API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
 UA = "ai-skills-cafe-builder"
@@ -390,7 +398,7 @@ def run_update(old_library, old_details, progress):
     old_ids = set(first_seen)
     for s in skills:
         s["first_seen"] = first_seen.get(s["id"]) or now
-        s["is_new"] = bool(old_ids) and s["id"] not in old_ids
+        s["is_new"] = bool(old_ids) and is_recent(s["first_seen"])
     added = sum(1 for s in skills if s["id"] not in old_ids)
     skills.sort(key=lambda s: (-s["stars"], s["name"].lower()))
 

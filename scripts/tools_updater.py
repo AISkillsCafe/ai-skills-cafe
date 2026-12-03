@@ -318,7 +318,7 @@ def run_update(old, skills, details, progress):
     first_seen = {t["id"]: t.get("first_seen") for t in old_tools}
     for t in tools:
         t["first_seen"] = first_seen.get(t["id"]) or now
-        t["is_new"] = bool(first_seen) and t["id"] not in first_seen
+        t["is_new"] = bool(first_seen) and updater.is_recent(t["first_seen"])
     added = sum(1 for t in tools if t["id"] not in first_seen)
     linked = sum(1 for t in tools if t["skills"])
     log("Done — %d tools (%d official), %d linked to skills, %d new"

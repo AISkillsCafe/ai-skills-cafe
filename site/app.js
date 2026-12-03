@@ -223,7 +223,7 @@ function cardHtml(s, i) {
       <div><h3>${esc(s.name)}</h3><div class="by">by ${esc(s.author)}</div></div></div>
     <p>${esc(s.summary)}</p>
     <div class="card-foot">
-      ${s.is_new ? '<span class="badge new">New</span>' : ""}
+      ${s.is_new ? '<span class="badge new" title="Added to the café in the last 7 days">New</span>' : ""}
       <span class="badge ${s.tier}">${TIERS[s.tier]}</span>
       ${s.builtin ? `<span class="badge builtin" title="Comes with ${esc(s.builtin)} — nothing to download">Built in</span>` : ""}
       ${staleBadge(s)}
@@ -428,7 +428,7 @@ function showSheet(item, html) {
 function headHtml(s, glyph, badges) {
   return `<div class="m-head"><div class="glyph" style="--c:var(--c-${s.category})">${glyph}</div>
       <div><h2 id="m-name" tabindex="-1">${esc(s.name)}</h2><div class="by">by ${esc(s.author)}${s.url ? ` · <a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${s.kind === "tool" ? (s.url === s.repo_url ? repoLabel(s.url) : "website") : "view source"} ↗</a>` : ""}</div></div></div>
-    <div class="m-badges">${s.is_new ? '<span class="badge new">New</span>' : ""}${badges}</div>`;
+    <div class="m-badges">${s.is_new ? '<span class="badge new" title="Added to the café in the last 7 days">New</span>' : ""}${badges}</div>`;
 }
 const shelfLabel = (on) => (on ? "♥ On my shelf" : "♡ Add to my shelf");
 const triedLabel = (on) => (on ? "✓ I’ve tried it" : "Mark as tried");
